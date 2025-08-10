@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rueda de la Vida - Minimalista</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 30%, #cbd5e1 100%);
+            min-height: 100vh;
+            color: #475569;
+            padding: 10px;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 30% 20%, rgba(148, 163, 184, 0.1) 0%, transparent 60%),
+                        radial-gradient(circle at 70% 80%, rgba(203, 213, 225, 0.15) 0%, transparent 60%);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 20px 15px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            font-weight: 300;
+            color: #334155;
+            margin-bottom: 10px;
+            text-shadow: none;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: #64748b;
+            font-size: 1rem;
+            line-height: 1.4;
+            margin-bottom: 20px;
+            font-weight: 300;
+        }
+
+        .wheel-container {
+            background: rgba(255,255,255,0.95);
+            border-radius: 25px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #ruedaCanvas {
+            max-width: 100%;
+            height: auto;
+            cursor: pointer;
+            border-radius: 50%;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 10px 14px;
+            border-radius: 16px;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 12px rgba(148, 163, 184, 0.08);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            color: #475569;
+        }
+
+        .legend-item.active {
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(148, 163, 184, 0.12);
+        }
+
+        .color-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 1px 3px rgba(148, 163, 184, 0.2);
+        }
+
+        .value-display {
+            font-weight: 500;
+            margin-left: auto;
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 18px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 2px 16px rgba(148, 163, 184, 0.08);
+            color: #475569;
+            font-size: 0.9rem;
+            font-weight: 300;
+        }
+
+        .level-indicator {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #1e293b;
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .level-indicator.show {
+            opacity: 1;
+            transform: translateY(-2px);
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 22px;
+            border: none;
+            border-radius: 16px;
+            font-size: 0.95rem;
+            font-weight: 400;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            letter-spacing: 0.2px;
+        }
+
+        .btn-primary {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            color: #475569;
+            box-shadow: 0 4px 16px rgba(148, 163, 184, 0.1);
+        }
+
+        .btn-primary:hover {
+            background: rgba(255, 255, 255, 0.5);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(148, 163, 184, 0.15);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: #64748b;
+            border: 1px solid rgba(203, 213, 225, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.35);
+            transform: translateY(-1px);
+        }
+
+        /* ------------------------------------------- */
+        /* ESTILOS DE RESULTADOS - MEJORADO */
+        /* ------------------------------------------- */
+        .results {
+            background: transparent;
+            padding: 0;
+            margin-top: 25px;
+            box-shadow: none;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .results-title {
+            text-align: center;
+            color: #475569; /* Color unificado */
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            font-weight: 300;
+        }
+
+        .average-score {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #475569; /* Color unificado */
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 16px rgba(148, 163, 184, 0.1);
+        }
+
+        .average-number {
+            font-size: 3rem;
+            font-weight: 300;
+            margin-bottom: 5px;
+            color: #334155;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .summary-item {
+            background: rgba(255, 255, 255, 0.4);
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 2px 8px rgba(148, 163, 184, 0.05);
+            border-left: 4px solid #d1d5db; /* Borde gris sutil */
+        }
+
+        .summary-label {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+
+        .summary-value {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #334155;
+        }
+
+        .suggestions {
+            background: transparent;
+            border-radius: 0;
+            padding: 0;
+        }
+
+        .suggestions h3 {
+            color: #475569; /* Color unificado */
+            font-weight: 500;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .suggestion {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 2px 8px rgba(148, 163, 184, 0.05);
+            border-left: 4px solid #64748b; /* Borde de acento */
+        }
+
+        .suggestion.motivational {
+            background: rgba(255, 255, 255, 0.4);
+            border-left-color: #f8fafc;
+            color: #475569;
+        }
+
+        /* Tablet styles */
+        @media (min-width: 768px) {
+            .container {
+                max-width: 600px;
+                padding: 30px 20px;
+            }
+
+            .title {
+                font-size: 3.5rem;
+            }
+
+            .subtitle {
+                font-size: 1.1rem;
+            }
+
+            .legend {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .summary-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        /* Desktop styles */
+        @media (min-width: 1024px) {
+            .container {
+                max-width: 800px;
+            }
+
+            .legend {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">Rueda de la Vida</h1>
+            <p class="subtitle">Evalúa tu equilibrio interior tocando cada área de tu vida</p>
+        </div>
+
+        <div class="instructions">
+            <p><strong>🧘‍♀️ Instrucciones:</strong> Haz clic en cada área del círculo. Centro = bajo nivel (1-3) • Medio = nivel medio (4-7) • Borde = nivel alto (8-10)</p>
+        </div>
+
+        <div class="wheel-container">
+            <div class="level-indicator" id="levelIndicator"></div>
+            <div class="canvas-wrapper">
+                <canvas id="ruedaCanvas" width="350" height="350"></canvas>
+            </div>
+        </div>
+
+        <div class="legend" id="legend">
+            </div>
+
+        <div class="buttons">
+            <button class="btn btn-primary" onclick="mostrarResultados()">Evaluar</button>
+            <button class="btn btn-secondary" onclick="reiniciar()">Reiniciar</button>
+        </div>
+
+        <div class="results" id="results">
+            <h2 class="results-title">Tu Equilibrio Interior</h2>
+            <div class="average-score">
+                <div class="average-number" id="averageScore">0.0</div>
+                <div>Puntuación General</div>
+            </div>
+            <div class="summary-grid" id="summaryGrid">
+                </div>
+            <div class="suggestions" id="suggestions">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        const segmentos = [
+            "Salud", "Familia", "Amigos", "Finanzas", 
+            "Trabajo", "Ocio", "Crecimiento", "Espiritualidad"
+        ];
+
+        // Colores más vibrantes y distinguibles
+        const colores = [
+            "#FF6B6B", // Rojo coral - Salud
+            "#4ECDC4", // Turquesa - Familia  
+            "#45B7D1", // Azul cielo - Amigos
+            "#96CEB4", // Verde menta - Finanzas
+            "#FFEAA7", // Amarillo suave - Trabajo
+            "#DDA0DD", // Ciruela - Ocio
+            "#98D8C8", // Aguamarina - Crecimiento
+            "#F7DC6F"  // Dorado suave - Espiritualidad
+        ];
+
+        let valores = new Array(8).fill(1);
+        let segmentoActivo = null;
+        let canvas, ctx;
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            canvas = document.getElementById('ruedaCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // Ajustar canvas para dispositivos móviles
+            ajustarCanvas();
+            window.addEventListener('resize', ajustarCanvas);
+            
+            // Eventos táctiles para móviles
+            canvas.addEventListener('touchstart', manejarTouch, { passive: false });
+            canvas.addEventListener('touchmove', manejarTouchMove, { passive: false });
+            canvas.addEventListener('click', manejarClick);
+            canvas.addEventListener('mousemove', manejarMouseMove);
+            
+            generarLeyenda();
+            dibujarRueda();
+        });
+
+        function ajustarCanvas() {
+            const container = canvas.parentElement;
+            const maxWidth = Math.min(container.offsetWidth - 40, 400);
+            const size = Math.max(300, maxWidth);
+            
+            canvas.style.width = size + 'px';
+            canvas.style.height = size + 'px';
+            
+            // Mantener resolución alta para pantallas retina
+            const ratio = window.devicePixelRatio || 1;
+            canvas.width = 350 * ratio;
+            canvas.height = 350 * ratio;
+            ctx.scale(ratio, ratio);
+        }
+
+        function generarLeyenda() {
+            const legend = document.getElementById('legend');
+            legend.innerHTML = '';
+            
+            segmentos.forEach((segmento, index) => {
+                const item = document.createElement('div');
+                item.className = 'legend-item';
+                item.innerHTML = `
+                    <div class="color-dot" style="background: ${colores[index]};"></div>
+                    <span style="font-weight: 400;">${segmento}</span>
+                    <span class="value-display">${valores[index]}/10</span>
+                `;
+                legend.appendChild(item);
+            });
+        }
+
+        function dibujarRueda() {
+            const centerX = 175;
+            const centerY = 175;
+            const radius = 140;
+            const angleStep = (2 * Math.PI) / segmentos.length;
+
+            ctx.clearRect(0, 0, 350, 350);
+
+            // Círculos de referencia con números más visibles
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.3)';
+            ctx.lineWidth = 1;
+            
+            for (let i = 1; i <= 10; i++) {
+                const r = (radius * i) / 10;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, r, 0, 2 * Math.PI);
+                ctx.stroke();
+                
+                // Mostrar números cada 2 niveles para clarity
+                if (i % 2 === 0) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY - r - 8, 12, 0, 2 * Math.PI);
+                    ctx.fill();
+                    
+                    ctx.fillStyle = 'rgba(51, 65, 85, 0.9)';
+                    ctx.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(i.toString(), centerX, centerY - r - 8);
+                }
+            }
+
+            // Dibujar segmentos con colores más visibles
+            segmentos.forEach((segmento, index) => {
+                const startAngle = index * angleStep - Math.PI / 2;
+                const endAngle = (index + 1) * angleStep - Math.PI / 2;
+                const valor = valores[index];
+                const segmentRadius = Math.max(20, (radius * valor) / 10);
+
+                // Crear gradiente radial para cada segmento
+                const gradient = ctx.createRadialGradient(centerX, centerY, 10, centerX, centerY, segmentRadius);
+                gradient.addColorStop(0, colores[index] + '40'); // Semi-transparente en el centro
+                gradient.addColorStop(0.7, colores[index] + 'AA'); // Más opaco hacia afuera
+                gradient.addColorStop(1, colores[index]); // Completamente opaco en el borde
+
+                // Segmento lleno
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, segmentRadius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fill();
+
+                // Borde del área completa (hasta el radio máximo)
+                ctx.strokeStyle = segmentoActivo === index ? 
+                    'rgba(51, 65, 85, 0.8)' : 'rgba(148, 163, 184, 0.4)';
+                ctx.lineWidth = segmentoActivo === index ? 2.5 : 1;
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.stroke();
+
+                // Líneas divisorias entre segmentos
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(
+                    centerX + radius * Math.cos(startAngle),
+                    centerY + radius * Math.sin(startAngle)
+                );
+                ctx.stroke();
+
+                // Etiquetas de los segmentos
+                const labelAngle = startAngle + angleStep / 2;
+                const labelDistance = radius + 15;
+                const labelX = centerX + labelDistance * Math.cos(labelAngle);
+                const labelY = centerY + labelDistance * Math.sin(labelAngle);
+
+                ctx.fillStyle = 'rgba(51, 65, 85, 0.9)';
+                ctx.font = 'bold 10px -apple-system, BlinkMacSystemFont, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(segmento, labelX, labelY);
+            });
+
+            // Círculo central más visible
+            const centerGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, 25);
+            centerGradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            centerGradient.addColorStop(1, 'rgba(248, 250, 252, 0.95)');
+            
+            ctx.fillStyle = centerGradient;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 25, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Texto en el centro más claro
+            ctx.fillStyle = 'rgba(71, 85, 105, 0.8)';
+            ctx.font = '300 9px -apple-system, BlinkMacSystemFont, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('equilibrio', centerX, centerY - 4);
+            ctx.font = '400 8px -apple-system, BlinkMacSystemFont, sans-serif';
+            ctx.fillText('1 → 10', centerX, centerY + 6);
+        }
+
+        function manejarTouch(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            procesarClick(touch.clientX - rect.left, touch.clientY - rect.top);
+        }
+
+        function manejarTouchMove(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            procesarHover(touch.clientX - rect.left, touch.clientY - rect.top);
+        }
+
+        function manejarClick(e) {
+            const rect = canvas.getBoundingClientRect();
+            procesarClick(e.clientX - rect.left, e.clientY - rect.top);
+        }
+
+        function manejarMouseMove(e) {
+            const rect = canvas.getBoundingClientRect();
+            procesarHover(e.clientX - rect.left, e.clientY - rect.top);
+        }
+
+        function procesarClick(x, y) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = 350 / rect.width;
+            const scaleY = 350 / rect.height;
+            
+            x *= scaleX;
+            y *= scaleY;
+
+            const centerX = 175;
+            const centerY = 175;
+            const radius = 140;
+            
+            const dx = x - centerX;
+            const dy = y - centerY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance > 25 && distance <= radius) {
+                let angle = Math.atan2(dy, dx) + Math.PI / 2;
+                if (angle < 0) angle += 2 * Math.PI;
+
+                const segmentIndex = Math.floor(angle / ((2 * Math.PI) / segmentos.length)) % segmentos.length;
+                const nivel = Math.max(1, Math.min(10, Math.ceil((distance / radius) * 10)));
+
+                valores[segmentIndex] = nivel;
+                segmentoActivo = segmentIndex;
+                
+                dibujarRueda();
+                generarLeyenda();
+                mostrarIndicadorNivel(segmentos[segmentIndex], nivel);
+                actualizarLeyendaActiva(segmentIndex);
+                
+                // Vibración táctil en móviles
+                if (navigator.vibrate) {
+                    navigator.vibrate(50);
+                }
+            }
+        }
+
+        function procesarHover(x, y) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = 350 / rect.width;
+            const scaleY = 350 / rect.height;
+            
+            x *= scaleX;
+            y *= scaleY;
+
+            const centerX = 175;
+            const centerY = 175;
+            const radius = 140;
+            
+            const dx = x - centerX;
+            const dy = y - centerY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance > 25 && distance <= radius) {
+                let angle = Math.atan2(dy, dx) + Math.PI / 2;
+                if (angle < 0) angle += 2 * Math.PI;
+
+                const segmentIndex = Math.floor(angle / ((2 * Math.PI) / segmentos.length)) % segmentos.length;
+                const nivel = Math.max(1, Math.min(10, Math.ceil((distance / radius) * 10)));
+                
+                mostrarIndicadorNivel(segmentos[segmentIndex], nivel);
+                canvas.style.cursor = 'pointer';
+            } else {
+                ocultarIndicadorNivel();
+                canvas.style.cursor = 'default';
+            }
+        }
+
+        function mostrarIndicadorNivel(segmento, nivel) {
+            const indicator = document.getElementById('levelIndicator');
+            indicator.textContent = `${segmento}: ${nivel}/10`;
+            indicator.classList.add('show');
+        }
+
+        function ocultarIndicadorNivel() {
+            const indicator = document.getElementById('levelIndicator');
+            indicator.classList.remove('show');
+        }
+
+        function actualizarLeyendaActiva(index) {
+            const items = document.querySelectorAll('.legend-item');
+            items.forEach((item, i) => {
+                item.classList.toggle('active', i === index);
+            });
+            
+            setTimeout(() => {
+                items.forEach(item => item.classList.remove('active'));
+            }, 2000);
+        }
+
+        function mostrarResultados() {
+            const promedio = valores.reduce((a, b) => a + b, 0) / valores.length;
+            
+            document.getElementById('averageScore').textContent = promedio.toFixed(1);
+            
+            // Generar resumen
+            const summaryGrid = document.getElementById('summaryGrid');
+            summaryGrid.innerHTML = '';
+            
+            segmentos.forEach((segmento, index) => {
+                const item = document.createElement('div');
+                item.className = 'summary-item';
+                item.style.borderLeftColor = colores[index]; // Color del borde de acuerdo al segmento
+                item.innerHTML = `
+                    <div class="summary-label">${segmento}</div>
+                    <div class="summary-value">${valores[index]}/10</div>
+                `;
+                summaryGrid.appendChild(item);
+            });
+            
+            // Generar sugerencias
+            generarSugerencias();
+            
+            document.getElementById('results').classList.add('show');
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function generarSugerencias() {
+            const areasAtencion = segmentos
+                .map((segmento, index) => ({ segmento, valor: valores[index], color: colores[index] }))
+                .filter(item => item.valor <= 6)
+                .sort((a, b) => a.valor - b.valor);
+
+            const suggestionsContainer = document.getElementById('suggestions');
+            suggestionsContainer.innerHTML = '<h3 style="margin-bottom: 15px; color: #475569;">💡 Recomendaciones para mejorar</h3>';
+
+            if (areasAtencion.length === 0) {
+                suggestionsContainer.innerHTML += '<div class="suggestion" style="border-left-color: #98D8C8;">🎉 ¡Excelente! Todas las áreas están en buen equilibrio. Tu vida está rodando muy bien.</div>';
+                return;
+            }
+
+            const sugerencias = {
+                "Salud": "🏃‍♂️ Incorpora 30 minutos de ejercicio diario, mejora tu alimentación y asegúrate de dormir 7-8 horas",
+                "Familia": "👨‍👩‍👧‍👦 Dedica tiempo de calidad sin dispositivos, planifica actividades juntos y comunícate más",
+                "Amigos": "👥 Organiza encuentros regulares, mantén el contacto y cultiva nuevas amistades con intereses afines",
+                "Finanzas": "💰 Crea un presupuesto, establece metas de ahorro y considera nuevas fuentes de ingresos",
+                "Trabajo": "💼 Evalúa tu satisfacción laboral, busca oportunidades de crecimiento o considera un cambio",
+                "Ocio": "🎨 Reserva tiempo para hobbies, practica mindfulness y encuentra actividades que te apasionen",
+                "Crecimiento": "📚 Lee libros, toma cursos online, asiste a talleres y establece metas de desarrollo personal",
+                "Espiritualidad": "🧘‍♀️ Practica meditación, conecta con la naturaleza y reflexiona sobre tus valores y propósito"
+            };
+
+            areasAtencion.forEach(area => {
+                const div = document.createElement('div');
+                div.className = 'suggestion';
+                div.style.borderLeftColor = area.color;
+                div.innerHTML = `<strong>${area.segmento} (${area.valor}/10):</strong> ${sugerencias[area.segmento]}`;
+                suggestionsContainer.appendChild(div);
+            });
+            
+            const motivacion = document.createElement('div');
+            motivacion.className = 'suggestion motivational';
+            motivacion.innerHTML = '<strong>🌟 Recuerda:</strong> El equilibrio es un proceso continuo. Pequeños cambios constantes pueden transformar tu vida de manera significativa.';
+            suggestionsContainer.appendChild(motivacion);
+        }
+
+        function reiniciar() {
+            valores = new Array(8).fill(1);
+            segmentoActivo = null;
+            dibujarRueda();
+            generarLeyenda();
+            ocultarIndicadorNivel();
+            document.getElementById('results').classList.remove('show');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
